@@ -1,6 +1,6 @@
 import { getPost } from '@/lib/posts'
 import { boardCategoryLabel } from '@/lib/board-categories'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
 import Markdown from 'react-markdown'
 import { auth } from '@/auth'
@@ -13,10 +13,11 @@ export default async function PostPage({ params }: {
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const [post, session] = await Promise.all([getPost(id), auth()])
+  const email = (await auth())?.user?.email
+  if (!email) redirect(`/login?post=${encodeURIComponent(id)}`)
+  const post = await getPost(id)
   if (!post) notFound()
-  const email = session?.user?.email
-  const isAuthor = Boolean(email && email === post.authorId)
+  const isAuthor = email === post.authorId
   const publishedDate = post.createdAt.slice(0, 10)
 
   return (

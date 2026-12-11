@@ -48,14 +48,20 @@ export async function registerAction(data: FormData) {
   redirect('/login?registered=1')
 }
 export async function loginAction(data: FormData) {
+  const post = data.get('post')
+  const boardTarget = typeof post === 'string' && /^(?:new|[a-f0-9]{24})$/i.test(post) ? post : ''
   try {
     await signIn('credentials', {
       email: data.get('email'),
       password: data.get('password'),
-      redirectTo: '/board',
+      redirectTo: boardTarget ? `/board/${boardTarget}` : '/board',
     })
   } catch (e) {
-    if (e instanceof AuthError) redirect(`/login?error=${e.type === 'CredentialsSignin' ? 'invalid' : 'unavailable'}`)
+    if (e instanceof AuthError) {
+      const query = new URLSearchParams({ error: e.type === 'CredentialsSignin' ? 'invalid' : 'unavailable' })
+      if (boardTarget) query.set('post', boardTarget)
+      redirect(`/login?${query}`)
+    }
     throw e
   }
 }

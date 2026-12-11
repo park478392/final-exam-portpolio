@@ -20,8 +20,11 @@ export default async function Board({ searchParams }: {
 }) {
   const params = await searchParams
   const category = isBoardCategory(params.category) ? params.category : undefined
-  const field = isBoardSearchField(params.field) ? params.field : 'title'
-  const query = typeof params.q === 'string' ? params.q.trim().slice(0, 120) : ''
+  const canWrite = Boolean((await auth())?.user?.email)
+  const requestedField = isBoardSearchField(params.field) ? params.field : 'title'
+  const canSearchField = requestedField !== 'content' || canWrite
+  const field = canSearchField ? requestedField : 'title'
+  const query = canSearchField && typeof params.q === 'string' ? params.q.trim().slice(0, 120) : ''
   const page = typeof params.page === 'string' && /^[1-9]\d{0,8}$/.test(params.page)
     ? Number(params.page)
     : 1
@@ -40,18 +43,14 @@ export default async function Board({ searchParams }: {
     return url.size ? `/board?${url}` : '/board'
   }
 
-  const [result, session] = await Promise.all([
-    getPosts({ category, field, query, page }).catch((error: unknown) => {
-      const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined
-      console.error('Board post query failed', {
-        type: error instanceof Error ? error.name : 'UnknownError',
-        code: typeof code === 'number' || typeof code === 'string' ? code : undefined,
-      })
-      return null
-    }),
-    auth(),
-  ])
-  const canWrite = Boolean(session?.user?.email)
+  const result = await getPosts({ category, field, query, page }).catch((error: unknown) => {
+    const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined
+    console.error('Board post query failed', {
+      type: error instanceof Error ? error.name : 'UnknownError',
+      code: typeof code === 'number' || typeof code === 'string' ? code : undefined,
+    })
+    return null
+  })
   const categories = [{ value: undefined, label: '전체' }, ...boardCategories]
   const activePage = result?.currentPage ?? 1
   const lastPage = result?.pageCount ?? 1
@@ -66,12 +65,12 @@ export default async function Board({ searchParams }: {
       <p className="eyebrow">COMMUNITY</p>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-bold sm:text-4xl">게시판</h1>
-        <Link className="button" href={canWrite ? '/board/new' : '/login'}>
+        <Link className="button" href="/board/new">
           {canWrite ? '글 작성' : '로그인 후 작성'}
         </Link>
       </div>
       <p className="muted mt-[18px] mb-7 leading-7">
-        프로젝트에 대한 의견과 질문, 자유로운 이야기를 나누는 공간입니다. 게시글은 누구나 읽을 수 있으며, 작성하려면 로그인이 필요합니다.
+        게시글 목록은 누구나 볼 수 있습니다. 글을 자세히 보거나 새 글을 작성하려면 로그인해 주세요.
       </p>
       {flashError && <p role="alert" className="mb-5 text-rose-300">{flashError}</p>}
       {params.deleted === '1' && <p role="status" className="muted mb-5">글이 삭제되었습니다.</p>}
@@ -171,7 +170,7 @@ export default async function Board({ searchParams }: {
           <span className="sr-only">검색 기준</span>
           <select name="field" className="field" defaultValue={field}>
             <option value="title">제목</option>
-            <option value="content">내용</option>
+            {canWrite && <option value="content">내용</option>}
             <option value="author">작성자</option>
           </select>
         </label>

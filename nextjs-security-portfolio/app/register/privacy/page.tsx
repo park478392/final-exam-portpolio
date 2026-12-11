@@ -19,7 +19,7 @@ export default function RegistrationPrivacyPage() {
           </section>
           <section>
             <h2 className="mb-2 font-semibold">게시판에 공개되는 정보</h2>
-            <p className="muted">작성한 글의 제목, 내용, 닉네임, 카테고리, 작성일은 방문자가 볼 수 있습니다. 계정에 입력한 이메일과 비밀번호는 게시판에 표시되지 않습니다. 이메일은 작성자 권한 확인을 위해 게시글 내부 기록에 사용됩니다. 닉네임이나 글 본문에 개인정보를 직접 적으면 다른 방문자가 볼 수 있습니다.</p>
+            <p className="muted">글 제목, 닉네임, 카테고리, 작성일은 모든 방문자가 볼 수 있습니다. 글 본문은 로그인한 회원에게 표시됩니다. 이메일은 작성자 권한 확인을 위한 내부 기록에 사용됩니다.</p>
           </section>
           <section>
             <h2 className="mb-2 font-semibold">저장과 로그인 유지</h2>

@@ -7,7 +7,7 @@ export default async function NewPost({ searchParams }: {
   searchParams: Promise<{ error?: string | string[] }>
 }) {
   const session = await auth()
-  if (!session?.user?.email) redirect('/login')
+  if (!session?.user?.email) redirect('/login?post=new')
   const { error } = await searchParams
 
   return (
